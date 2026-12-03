@@ -22,6 +22,20 @@ const AUTOLINK = /<((?:https?:\/\/|mailto:)[^>\s]+)>/g;
 const BARE_URL = /(?:^|[\s(<])(https?:\/\/[^\s<>"'`)\]]+)/g;
 const TRAILING_PUNCTUATION = /[.,;:!?]+$/;
 
+/** Replaces each match with spaces of the same length so later scans skip it. */
+function mask(text: string, pattern: RegExp): string {
+  const re = new RegExp(pattern.source, pattern.flags);
+  return text.replace(re, (match) => " ".repeat(match.length));
+}
+
+/** Hides destinations already taken from delimited markdown constructs. */
+function maskDelimitedLinks(text: string): string {
+  let masked = mask(text, INLINE_LINK);
+  masked = mask(masked, REFERENCE_DEFINITION);
+  masked = mask(masked, AUTOLINK);
+  return masked;
+}
+
 /** Blanks out fenced blocks and inline code spans. */
 function stripCode(text: string): string {
   const out: Array<string> = [];
@@ -110,7 +124,10 @@ export function extractLinksFromMarkdown(
   for (const match of body.matchAll(AUTOLINK)) {
     push(match[1]);
   }
-  for (const match of body.matchAll(BARE_URL)) {
+  // BARE_URL would otherwise re-scan the same text and pick up a truncated
+  // copy of a delimited URL (trailing punctuation stripped) or a URL that
+  // only appears in an inline-link title.
+  for (const match of maskDelimitedLinks(body).matchAll(BARE_URL)) {
     push(match[1], true);
   }
 

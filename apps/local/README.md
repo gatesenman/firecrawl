@@ -70,14 +70,14 @@ Without `--markdown`, `scrape` prints the same JSON the Firecrawl API returns. A
 firecrawl-local init
 ```
 
-It knows Claude Code, Claude Desktop, Cursor, Windsurf, Gemini CLI and Codex. It backs up each config file before changing it. Add `--dry-run` to see the changes without writing them, or `--agent cursor` to set up one tool. Restart the tool afterwards so it loads the new server.
+It knows Claude Code, Claude Desktop, Cursor, Windsurf, Gemini CLI and Codex. It backs up each config file before changing it. The entry is registered as `firecrawl-local`, so an existing hosted `firecrawl` MCP server is left alone. Add `--dry-run` to see the changes without writing them, or `--agent cursor` to set up one tool. If a `firecrawl-local` entry already exists and differs, `init` leaves it untouched and prints the existing config; pass `--replace` to overwrite it. On Windows, `init` uses `USERPROFILE` when `HOME` is not set. Restart the tool afterwards so it loads the new server.
 
 To add it by hand, register `firecrawl-local mcp` as a stdio MCP server. In a JSON config that looks like this, with the full path to the binary.
 
 ```json
 {
   "mcpServers": {
-    "firecrawl": {
+    "firecrawl-local": {
       "command": "/path/to/firecrawl-local",
       "args": ["mcp"]
     }

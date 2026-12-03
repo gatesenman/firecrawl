@@ -140,7 +140,7 @@ enum Command {
     #[arg(long)]
     public_only: bool,
   },
-  /// Add Firecrawl to the AI coding tools on this machine.
+  /// Add Firecrawl Local to the AI coding tools on this machine.
   Init {
     /// Only set up this tool. Repeatable. Default: every tool found.
     #[arg(long = "agent")]
@@ -148,6 +148,9 @@ enum Command {
     /// Show what would change without writing anything.
     #[arg(long)]
     dry_run: bool,
+    /// Replace an existing firecrawl-local MCP server entry if it differs.
+    #[arg(long)]
+    replace: bool,
   },
   /// Serve the Firecrawl HTTP API (scrape, crawl, map) on one port.
   Serve {
@@ -574,14 +577,18 @@ async fn run(cli: Cli) -> ExitCode {
         }
       }
     }
-    Command::Init { agents, dry_run } => {
+    Command::Init {
+      agents,
+      dry_run,
+      replace,
+    } => {
       let known = init::target_names();
       if let Some(bad) = agents.iter().find(|a| !known.contains(&a.as_str())) {
         eprintln!("Unknown tool '{bad}'. Known: {}.", known.join(", "));
         return ExitCode::FAILURE;
       }
-      let Some(home) = std::env::var_os("HOME").map(std::path::PathBuf::from) else {
-        eprintln!("HOME is not set.");
+      let Some(home) = init::resolve_home_dir() else {
+        eprintln!("Could not determine the home directory. Set HOME or USERPROFILE.");
         return ExitCode::FAILURE;
       };
       let binary = match std::env::current_exe() {
@@ -594,6 +601,7 @@ async fn run(cli: Cli) -> ExitCode {
       let report = init::run(&InitOptions {
         only: agents,
         dry_run,
+        replace,
         home,
         binary: binary.clone(),
       });
